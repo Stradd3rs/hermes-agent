@@ -20,7 +20,11 @@ def start_loop_liveness_guards(self, loop: asyncio.AbstractEventLoop) -> None:
     from gateway.shutdown_watchdog import _arm_loop_floor_timer, start_loop_liveness_watchdog
     from gateway.run import _load_gateway_config
     from hermes_state_loop_guard import install_from_config
-    install_from_config(_load_gateway_config())  # gateway.sessiondb_loop_guard (debug, default off)
+    raw_config = _load_gateway_config()
+    install_from_config(raw_config)  # gateway.sessiondb_loop_guard (debug, default off)
+    if getattr(self, "_loop_stall_probe", None) is None:  # names the code behind a 3 s+ loop stall
+        from gateway.loop_stall_probe import start_loop_stall_probe, stall_threshold_from_config
+        self._loop_stall_probe = start_loop_stall_probe(loop, threshold_s=stall_threshold_from_config(raw_config))
     config = getattr(self, "config", None)
     if config is not None and not getattr(config, "loop_watchdog", True):
         return
